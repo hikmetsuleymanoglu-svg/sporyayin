@@ -144,6 +144,28 @@ LEAGUE_BROADCASTS = {
         "US": [{"name": "ESPN / ESPN2", "type": "tv", "note": "ABD"}, {"name": "F1 TV Pro", "type": "digital", "note": "Dijital Platform"}],
         "CA": [{"name": "TSN", "type": "tv", "note": "Kanada"}, {"name": "TSN+", "type": "digital", "note": "Dijital Platform"}],
     },
+    "euroleague": {
+        "TR": [{"name": "S Sport", "type": "tv", "note": "Uydu / Kablo"}, {"name": "S Sport Plus", "type": "digital", "note": "Dijital Platform"}],
+        "ES": [{"name": "Movistar Deportes", "type": "tv", "note": "İspanya"}],
+        "DE": [{"name": "MagentaSport", "type": "digital", "note": "Almanya"}],
+        "FR": [{"name": "Skweek", "type": "digital", "note": "Fransa"}],
+        "IT": [{"name": "Sky Sport / DAZN IT", "type": "digital", "note": "İtalya"}],
+        "US": [{"name": "ESPN3", "type": "digital", "note": "ABD"}],
+    },
+    "eurocup": {
+        "TR": [{"name": "TRT Spor Yıldız", "type": "tv", "note": "Şifresiz TV"}, {"name": "tabii", "type": "digital", "note": "Dijital Platform"}],
+        "DE": [{"name": "MagentaSport", "type": "digital", "note": "Almanya"}],
+        "ES": [{"name": "Movistar+", "type": "digital", "note": "İspanya"}],
+    },
+    "motogp": {
+        "TR": [{"name": "S Sport 2", "type": "tv", "note": "Uydu / Kablo"}, {"name": "S Sport Plus", "type": "digital", "note": "Dijital Platform"}],
+        "IT": [{"name": "Sky Sport MotoGP", "type": "tv", "note": "İtalya"}],
+        "ES": [{"name": "DAZN España", "type": "digital", "note": "İspanya"}],
+        "GB": [{"name": "TNT Sports 2", "type": "tv", "note": "İngiltere"}],
+        "DE": [{"name": "Sky Sport DE", "type": "tv", "note": "Almanya"}],
+        "US": [{"name": "truTV", "type": "tv", "note": "ABD"}, {"name": "Max", "type": "digital", "note": "Dijital Platform"}],
+        "CA": [{"name": "REV TV", "type": "tv", "note": "Kanada"}],
+    },
     "motor_other": {
         "TR": [{"name": "S Sport Plus", "type": "digital", "note": "Dijital Platform"}],
         "GB": [{"name": "Sky Sports F1 / TNT", "type": "tv", "note": "İngiltere"}],
@@ -162,6 +184,14 @@ ESPN_FEEDS = [
     ("soccer/uefa.champions", "futbol", "UEFA Şampiyonlar Ligi", "important", "uefa", None),
     ("soccer/uefa.europa", "futbol", "UEFA Avrupa Ligi", "important", "uefa", None),
     ("soccer/uefa.europa.conf", "futbol", "UEFA Konferans Ligi", "important", "uefa", None),
+    ("soccer/esp.copa_del_rey", "futbol", "İspanya Kral Kupası (Copa del Rey)", "important", "esp.1", None),
+    ("soccer/eng.league_cup", "futbol", "İngiltere Lig Kupası (Carabao Cup)", "important", "eng.1", None),
+    ("soccer/eng.fa", "futbol", "İngiltere FA Cup", "important", "eng.1", None),
+    ("soccer/ita.coppa_italia", "futbol", "İtalya Kupası (Coppa Italia)", "important", "ita.1", None),
+    ("soccer/ger.dfb_pokal", "futbol", "Almanya Kupası (DFB-Pokal)", "important", "ger.1", None),
+    ("soccer/fra.coupe_de_france", "futbol", "Fransa Kupası", "important", "fra.1", None),
+    ("soccer/tur.cup", "futbol", "Ziraat Türkiye Kupası", "important", "tur.2", None),
+    ("soccer/uefa.wchampions", "futbol", "UEFA Kadınlar Şampiyonlar Ligi", "unimportant", "uefa", None),
     ("soccer/tur.2", "futbol", "Trendyol 1. Lig", "unimportant", "tur.2", None),
     ("soccer/eng.2", "futbol", "EFL Championship", "unimportant", "eng.2", None),
     ("soccer/ned.1", "futbol", "Eredivisie", "unimportant", "minor_eu_soccer", None),
@@ -227,6 +257,24 @@ def merge_espn_us_broadcasts(broadcasts, espn_event):
     return broadcasts
 
 
+def format_match_title(ev):
+    comps = ev.get("competitions") or []
+    if comps:
+        competitors = comps[0].get("competitors") or []
+        if len(competitors) == 2:
+            home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
+            away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1])
+            h_name = (home.get("team") or home.get("athlete") or {}).get("shortDisplayName") or (home.get("team") or home.get("athlete") or {}).get("displayName")
+            a_name = (away.get("team") or away.get("athlete") or {}).get("shortDisplayName") or (away.get("team") or away.get("athlete") or {}).get("displayName")
+            if h_name and a_name:
+                return f"{h_name} - {a_name}"
+    raw = (ev.get("name") or ev.get("shortName") or "Müsabaka").strip()
+    if " at " in raw:
+        parts = raw.split(" at ", 1)
+        return f"{parts[1].strip()} - {parts[0].strip()}"
+    return re.sub(r"\s+vs\.?\s+", " - ", raw, flags=re.IGNORECASE)
+
+
 def collect_espn(days):
     from concurrent.futures import ThreadPoolExecutor, as_completed
     events = []
@@ -251,7 +299,7 @@ def collect_espn(days):
                 continue
             if date_iso not in valid_isos:
                 continue
-            title = ev.get("name") or ev.get("shortName") or "Müsabaka"
+            title = format_match_title(ev)
             bcasts = merge_espn_us_broadcasts(clone_broadcasts(bkey), ev)
             rec = {
                 "id": f"espn-{path.replace('/', '_')}-{ev.get('id')}",
@@ -317,6 +365,82 @@ def collect_jolpica_f1(days):
                 "sourceLabel": "Jolpica F1 API",
                 "broadcasts": clone_broadcasts("f1"),
             })
+    return events
+
+
+def collect_euroleague_and_eurocup(days):
+    events = []
+    valid_isos = {d.isoformat() for d in days}
+    season_year = days[0].year if days[0].month >= 8 else days[0].year - 1
+    comps = [
+        ("E", f"E{season_year}", "Turkish Airlines EuroLeague", "important", "euroleague"),
+        ("U", f"U{season_year}", "BKT EuroCup", "unimportant", "eurocup"),
+    ]
+    for code, season_code, league_name, importance, bkey in comps:
+        url = f"https://api-live.euroleague.net/v2/competitions/{code}/seasons/{season_code}/games?limit=400"
+        try:
+            data = fetch_json(url, timeout=12)
+        except Exception:
+            continue
+        for g in (data.get("data") or []):
+            raw_date = g.get("date") or ""
+            if len(raw_date) < 10:
+                continue
+            date_iso = raw_date[:10]
+            if date_iso not in valid_isos:
+                continue
+            time_tr = raw_date[11:16] if len(raw_date) >= 16 else "TBA"
+            home = ((g.get("local") or {}).get("club") or {}).get("name") or "Ev Sahibi"
+            away = ((g.get("road") or {}).get("club") or {}).get("name") or "Deplasman"
+            title = f"{home} - {away}"
+            events.append({
+                "id": f"eu-{code}-{g.get('identifier') or g.get('gameCode')}",
+                "dateIso": date_iso,
+                "sport": "basketbol",
+                "importance": importance,
+                "hasTurkishAthlete": bool(TURKISH_REGEX.search(title)),
+                "time": time_tr,
+                "league": league_name,
+                "title": title,
+                "source": "live",
+                "sourceLabel": "EuroLeague API",
+                "broadcasts": clone_broadcasts(bkey),
+            })
+    return events
+
+
+def collect_motogp(days):
+    events = []
+    valid_isos = {d.isoformat() for d in days}
+    years = sorted({d.year for d in days})
+    for yr in years:
+        url = f"https://api.motogp.pulselive.com/motogp/v1/events?seasonYear={yr}"
+        try:
+            data = fetch_json(url, timeout=10)
+        except Exception:
+            continue
+        for ev in (data if isinstance(data, list) else []):
+            start = (ev.get("date_start") or "")[:10]
+            end = (ev.get("date_end") or start)[:10]
+            name = (ev.get("name") or "MotoGP Grand Prix").strip()
+            for d_str in {start, end}:
+                if d_str not in valid_isos:
+                    continue
+                label = "Ana Yarış" if d_str == end else "Antrenman / Sıralama"
+                events.append({
+                    "id": f"motogp-{ev.get('id') or abs(hash(name + d_str))}-{d_str}",
+                    "dateIso": d_str,
+                    "sport": "motor",
+                    "motorSub": "motogp",
+                    "importance": "important",
+                    "hasTurkishAthlete": False,
+                    "time": "15:00",
+                    "league": "MotoGP Dünya Şampiyonası",
+                    "title": f"{name} — {label}",
+                    "source": "live",
+                    "sourceLabel": "MotoGP API",
+                    "broadcasts": clone_broadcasts("motogp"),
+                })
     return events
 
 
@@ -432,13 +556,15 @@ def main():
     valid_isos = {d.isoformat() for d in days}
 
     espn_events = collect_espn(days)
+    eu_events = collect_euroleague_and_eurocup(days)
     f1_events = collect_jolpica_f1(days)
+    motogp_events = collect_motogp(days)
     se_events = collect_sporekrani_tr(days)
     manual_events = load_manual_overrides(base_dir, valid_isos)
 
     merged = []
     seen = set()
-    for ev in (espn_events + f1_events + se_events + manual_events):
+    for ev in (espn_events + eu_events + f1_events + motogp_events + se_events + manual_events):
         key = (ev["dateIso"], ev["sport"], re.sub(r"\W+", "", ev["title"].lower()))
         if key not in seen:
             seen.add(key)
@@ -449,8 +575,12 @@ def main():
     sources_used = []
     if espn_events:
         sources_used.append(f"ESPN API ({len(espn_events)})")
+    if eu_events:
+        sources_used.append(f"EuroLeague/EuroCup API ({len(eu_events)})")
     if f1_events:
         sources_used.append(f"Jolpica F1 ({len(f1_events)})")
+    if motogp_events:
+        sources_used.append(f"MotoGP API ({len(motogp_events)})")
     if se_events:
         sources_used.append(f"Spor Ekranı ({len(se_events)})")
     if manual_events:
