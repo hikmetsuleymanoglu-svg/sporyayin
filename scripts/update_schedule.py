@@ -20,7 +20,7 @@ try:
 except ImportError:
     HAS_REQUESTS = False
 
-UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 TR_OFFSET = datetime.timezone(datetime.timedelta(hours=3))
 
 TURKISH_ATHLETE_PATTERNS = [
