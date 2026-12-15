@@ -1,0 +1,47 @@
+name: Otomatik Spor Yayın Güncelleme & Yayınlama
+
+on:
+  schedule:
+    - cron: '0 4,15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-deploy"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Bağımlılıkları yükle
+        run: pip install --quiet requests beautifulsoup4
+
+      - name: 10 günlük spor fikstürünü ve yayın bilgisini güncelle
+        run: python3 scripts/update_schedule.py
+
+      - name: GitHub Pages paketini hazırla
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: GitHub Pages üzerinde yayınla
+        id: deployment
+        uses: actions/deploy-pages@v4
