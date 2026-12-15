@@ -17,11 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
@@ -38,10 +35,17 @@ jobs:
         run: python3 scripts/update_schedule.py
 
       - name: GitHub Pages paketini hazırla
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: '.'
 
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
       - name: GitHub Pages üzerinde yayınla
         id: deployment
         uses: actions/deploy-pages@v4
