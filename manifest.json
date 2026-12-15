@@ -1,0 +1,19 @@
+{
+  "name": "SporYayın — Canlı Spor Yayın Rehberi",
+  "short_name": "SporYayın",
+  "description": "13 spor kategorisinde müsabakaların Türkiye, Avrupa, ABD ve Kanada TV ve dijital yayın bilgileri.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b14",
+  "theme_color": "#0b1120",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

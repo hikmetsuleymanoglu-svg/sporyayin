@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SporYayın" />
+  <title>SporYayın — Canlı Spor Yayın Rehberi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#070b14',
+              900: '#0b1120',
+              850: '#11192c',
+              800: '#17223a',
+              700: '#223152'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background-color: #070b14;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .sheet-enter { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+</head>
+<body class="min-h-screen bg-surface-950 text-slate-100 antialiased selection:bg-emerald-500/30">
+  <div id="app" class="mx-auto flex min-h-screen w-full max-w-xl flex-col bg-surface-900 shadow-2xl shadow-black/60 sm:border-x sm:border-slate-800/70">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-surface-900/95 backdrop-blur-md">
+      <div class="flex items-center justify-between px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-lg font-extrabold text-white shadow-lg shadow-emerald-900/40">
+            TV
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">SporYayın</h1>
+            <p id="syncStatusText" class="text-[11px] font-medium text-emerald-400">Ücretsiz canlı kaynaklar hazır</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="refreshBtn" type="button" title="Verileri Yenile" class="flex h-9 items-center gap-1.5 rounded-xl border border-slate-700/80 bg-surface-850 px-3 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-white active:scale-95">
+            <svg id="refreshIcon" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span class="hidden xs:inline sm:inline">Güncelle</span>
+          </button>
+          <button id="infoBtn" type="button" title="Ana Ekrana Ekle & Bilgi" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700/80 bg-surface-850 text-slate-300 transition hover:border-slate-600 hover:text-white active:scale-95">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 1: 10-Day Date Picker (Before Sport Category) -->
+      <div class="border-t border-slate-800/60 px-3 py-2.5">
+        <div class="mb-1.5 flex items-center justify-between px-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Tarih Seçimi (10 Gün)</span>
+          <span id="selectedDateFull" class="text-[11px] font-semibold text-emerald-400"></span>
+        </div>
+        <div id="dateStrip" class="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"></div>
+      </div>
+    </header>
+
+    <!-- STEP 2: Sport Category Selector -->
+    <section class="border-b border-slate-800/80 bg-surface-900/70 px-3 py-3">
+      <div class="mb-2 flex items-center justify-between px-1">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Spor Kategorisi</span>
+        <span id="sportCountBadge" class="rounded-full bg-surface-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">13 Kategori</span>
+      </div>
+      <div id="sportGrid" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
+    </section>
+
+    <!-- STEP 3: Dynamic Filter Bar (Sport-specific rules) -->
+    <section id="filterBar" class="border-b border-slate-800/70 bg-surface-850/60 px-4 py-3"></section>
+
+    <!-- STEP 4: Match / Event List -->
+    <main class="flex-1 px-4 py-3.5 safe-bottom">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 id="listHeading" class="text-sm font-bold text-white"></h2>
+          <p id="listSubheading" class="text-xs text-slate-400"></p>
+        </div>
+        <span id="matchTotalPill" class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300">0 müsabaka</span>
+      </div>
+      <div id="matchList" class="space-y-2.5"></div>
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="border-t border-slate-800/70 bg-surface-950/70 px-4 py-3 text-center text-[11px] text-slate-500">
+      Ücretsiz açık spor kaynakları (ESPN &amp; Jolpica F1) + bölgesel yayın rehberi • Gemini kotası kullanmaz • 0 TL
+    </footer>
+  </div>
+
+  <!-- Country & Channel Broadcast Bottom Sheet -->
+  <div id="broadcastModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="modalMatchTitle">
+    <div id="broadcastSheet" class="sheet-enter flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-slate-700/80 bg-surface-900 shadow-2xl sm:rounded-3xl">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 px-5 py-4">
+        <div class="min-w-0">
+          <div id="modalLeagueLine" class="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-emerald-400"></div>
+          <h3 id="modalMatchTitle" class="text-base font-extrabold text-white leading-snug"></h3>
+          <p id="modalMatchMeta" class="mt-0.5 text-xs text-slate-400"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-800 text-slate-300 transition hover:bg-surface-700 hover:text-white" aria-label="Kapat">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto px-5 py-4 safe-bottom">
+        <!-- Country Selection -->
+        <div class="mb-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Yayın Yapan Ülkeler</span>
+            <span id="modalCountryCount" class="text-xs font-medium text-slate-400"></span>
+          </div>
+          <p class="mb-2.5 text-[11px] text-slate-400">Yalnızca bu müsabakayı yayınlayan ülkeler (Türkiye, Avrupa, ABD, Kanada) listelenir.</p>
+          <div id="countryButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Channels for Selected Country -->
+        <div id="channelPanel" class="rounded-2xl border border-slate-800 bg-surface-850/80 p-4">
+          <div id="channelPanelHeader" class="mb-3 flex items-center justify-between"></div>
+          <div id="channelList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info & PWA / Cloudflare Pages Modal -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true">
+    <div class="sheet-enter max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-slate-700/80 bg-surface-900 p-5 shadow-2xl sm:rounded-3xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Ana Ekrana Ekleme &amp; Veri Kaynağı</h3>
+        <button id="closeInfoBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-full bg-surface-800 text-slate-300 hover:bg-surface-700 hover:text-white" aria-label="Kapat">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+        <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+          <p class="font-bold text-emerald-300">0 TL Maliyet • Gemini Kotası Kullanmaz</p>
+          <p class="mt-1 text-slate-300">Cloudflare Pages ücretsiz katmanı (sınırsız statik trafik + günlük 100.000 Functions isteği) üzerinde çalışır. Fikstürleri doğrudan ücretsiz ESPN ve Jolpica F1 uç noktalarından otomatik çeker.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-surface-850 p-3.5">
+          <p class="font-bold text-white">Telefonda Ana Ekrana Ekleme</p>
+          <ul class="mt-1.5 space-y-1 text-slate-300">
+            <li><strong class="text-white">iPhone (Safari):</strong> Paylaş simgesi → <em>Ana Ekrana Ekle</em>.</li>
+            <li><strong class="text-white">Android (Chrome):</strong> Sağ üst menü (⋮) → <em>Uygulamayı yükle / Ana ekrana ekle</em>.</li>
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-surface-850 p-3.5">
+          <p class="font-bold text-white">Aktif Veri Kaynağı Durumu</p>
+          <p id="infoSourceDetail" class="mt-1 text-slate-300"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-full border border-emerald-500/40 bg-surface-800 px-4 py-2 text-xs font-semibold text-emerald-300 shadow-xl"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. CATEGORY DEFINITIONS & FILTER RULES (Exact User Spec)
+      // ============================================================
+      const SPORTS = [
+        { id: 'futbol',         name: 'Futbol',          icon: '⚽', hasUnimportant: true,  unimportantLabel: 'Önemsiz Ligler ve Kupalar', hasTurkish: false },
+        { id: 'mma',            name: 'MMA',             icon: '🥊', hasUnimportant: true,  unimportantLabel: 'Önemsiz Organizasyonlar',   hasTurkish: true  },
+        { id: 'boks',           name: 'Boks',            icon: '🥊', hasUnimportant: true,  unimportantLabel: 'Önemsiz Organizasyonlar',   hasTurkish: true  },
+        { id: 'snooker',        name: 'Snooker',         icon: '🎱', hasUnimportant: true,  unimportantLabel: 'Önemsiz Turnuvalar',        hasTurkish: false },
+        { id: 'motor',          name: 'Motor Sporları',  icon: '🏎️', hasUnimportant: false, hasTurkish: false, hasMotorSub: true },
+        { id: 'basketbol',      name: 'Basketbol',       icon: '🏀', hasUnimportant: true,  unimportantLabel: 'Önemsiz Ligler ve Kupalar', hasTurkish: false },
+        { id: 'voleybol',       name: 'Voleybol',        icon: '🏐', hasUnimportant: false, hasTurkish: false },
+        { id: 'tenis',          name: 'Tenis',           icon: '🎾', hasUnimportant: true,  unimportantLabel: 'Önemsiz Turnuvalar',        hasTurkish: true  },
+        { id: 'minder_guresi',  name: 'Minder Güreşi',   icon: '🤼', hasUnimportant: true,  unimportantLabel: 'Önemsiz Turnuvalar',        hasTurkish: true  },
+        { id: 'yagli_gures',    name: 'Yağlı Güreş',     icon: '🛢️', hasUnimportant: true,  unimportantLabel: 'Önemsiz Güreşler',          hasTurkish: false },
+        { id: 'atletizm',       name: 'Atletizm',        icon: '🏃', hasUnimportant: true,  unimportantLabel: 'Önemsiz Yarışlar',          hasTurkish: true  },
+        { id: 'halter',         name: 'Halter',          icon: '🏋️', hasUnimportant: true,  unimportantLabel: 'Önemsiz Turnuvalar',        hasTurkish: true  },
+        { id: 'semih_sayginer', name: 'Semih Saygıner',  icon: '🎯', hasUnimportant: false, hasTurkish: false, directAthlete: true }
+      ];
+
+      const MOTOR_SUBS = [
+        { id: 'f1',     label: 'F1' },
+        { id: 'motogp', label: 'MotoGP' },
+        { id: 'diger',  label: 'Diğerleri' }
+      ];
+
+      // Supported broadcast regions: Turkey, Europe, USA, Canada
+      const COUNTRIES = {
+        TR: { code: 'TR', name: 'Türkiye',     flag: '🇹🇷', order: 1 },
+        GB: { code: 'GB', name: 'İngiltere',   flag: '🇬🇧', order: 2 },
+        DE: { code: 'DE', name: 'Almanya',     flag: '🇩🇪', order: 3 },
+        FR: { code: 'FR', name: 'Fransa',      flag: '🇫🇷', order: 4 },
+        ES: { code: 'ES', name: 'İspanya',     flag: '🇪🇸', order: 5 },
+        IT: { code: 'IT', name: 'İtalya',      flag: '🇮🇹', order: 6 },
+        NL: { code: 'NL', name: 'Hollanda',    flag: '🇳🇱', order: 7 },
+        BE: { code: 'BE', name: 'Belçika',     flag: '🇧🇪', order: 8 },
+        PL: { code: 'PL', name: 'Polonya',     flag: '🇵🇱', order: 9 },
+        PT: { code: 'PT', name: 'Portekiz',    flag: '🇵🇹', order: 10 },
+        US: { code: 'US', name: 'ABD',         flag: '🇺🇸', order: 11 },
+        CA: { code: 'CA', name: 'Kanada',      flag: '🇨🇦', order: 12 }
+      };
+
+      // Regional broadcast templates for live API enrichment
+      const LEAGUE_BROADCASTS = {
+        'tur.1': {
+          TR: [{ name: 'beIN Sports 1', type: 'tv', note: 'Uydu / Kablo' }, { name: 'TOD (beIN Connect)', type: 'digital', note: 'Web & Mobil Uygulama' }],
+          FR: [{ name: 'beIN Sports Max', type: 'tv', note: 'Fransa' }],
+          US: [{ name: 'beIN Sports USA', type: 'tv', note: 'Kablo / Uydu' }, { name: 'Fanatiz', type: 'digital', note: 'Dijital Yayın' }],
+          CA: [{ name: 'beIN Sports Canada', type: 'tv', note: 'Kablo' }, { name: 'fuboTV Canada', type: 'digital', note: 'Dijital Platform' }]
+        },
+        'eng.1': {
+          TR: [{ name: 'beIN Sports 3', type: 'tv', note: 'Uydu / Kablo' }, { name: 'TOD', type: 'digital', note: 'Dijital Platform' }],
+          GB: [{ name: 'Sky Sports Premier League', type: 'tv', note: 'İngiltere' }, { name: 'NOW TV', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'Sky Sport Premier League', type: 'tv', note: 'Almanya' }, { name: 'WOW', type: 'digital', note: 'Dijital Platform' }],
+          FR: [{ name: 'Canal+ Foot', type: 'tv', note: 'Fransa' }, { name: 'myCANAL', type: 'digital', note: 'Dijital Platform' }],
+          ES: [{ name: 'DAZN LaLiga / PL', type: 'digital', note: 'Dijital Platform' }],
+          US: [{ name: 'USA Network / NBC', type: 'tv', note: 'ABD' }, { name: 'Peacock', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'fuboTV Canada', type: 'digital', note: 'Kanada Özel' }]
+        },
+        'esp.1': {
+          TR: [{ name: 'S Sport', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }],
+          ES: [{ name: 'Movistar LaLiga TV', type: 'tv', note: 'İspanya' }, { name: 'DAZN España', type: 'digital', note: 'Dijital Platform' }],
+          GB: [{ name: 'Premier Sports 1', type: 'tv', note: 'İngiltere' }, { name: 'LaLigaTV', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }],
+          US: [{ name: 'ESPN Deportes', type: 'tv', note: 'ABD' }, { name: 'ESPN+', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'TSN+', type: 'digital', note: 'Kanada' }]
+        },
+        'ita.1': {
+          TR: [{ name: 'S Sport 2', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }],
+          IT: [{ name: 'DAZN Italia', type: 'digital', note: 'Dijital Platform' }, { name: 'Sky Sport Calcio', type: 'tv', note: 'İtalya' }],
+          GB: [{ name: 'TNT Sports 1', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }],
+          US: [{ name: 'Paramount+', type: 'digital', note: 'ABD' }],
+          CA: [{ name: 'fuboTV Canada', type: 'digital', note: 'Kanada' }]
+        },
+        'ger.1': {
+          TR: [{ name: 'beIN Sports 4', type: 'tv', note: 'Uydu / Kablo' }, { name: 'Tivibu Spor 1', type: 'tv', note: 'Uydu / IPTV' }, { name: 'TOD', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'Sky Sport Bundesliga', type: 'tv', note: 'Almanya' }, { name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }],
+          GB: [{ name: 'Sky Sports Football', type: 'tv', note: 'İngiltere' }],
+          US: [{ name: 'ESPN+', type: 'digital', note: 'ABD' }],
+          CA: [{ name: 'DAZN Canada', type: 'digital', note: 'Kanada' }]
+        },
+        'uefa.champions': {
+          TR: [{ name: 'TRT 1 / TRT Spor', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii Spor', type: 'digital', note: 'Dijital Platform' }],
+          GB: [{ name: 'TNT Sports 1', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }, { name: 'Amazon Prime Video DE', type: 'digital', note: 'Salı Maçı' }],
+          FR: [{ name: 'Canal+', type: 'tv', note: 'Fransa' }, { name: 'myCANAL', type: 'digital', note: 'Dijital Platform' }],
+          ES: [{ name: 'Movistar Liga de Campeones', type: 'tv', note: 'İspanya' }],
+          US: [{ name: 'CBS Sports Network', type: 'tv', note: 'ABD' }, { name: 'Paramount+', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'DAZN Canada', type: 'digital', note: 'Kanada' }]
+        },
+        'nba': {
+          TR: [{ name: 'S Sport', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }, { name: 'NBA League Pass', type: 'digital', note: 'Tüm Maçlar' }],
+          GB: [{ name: 'TNT Sports 2', type: 'tv', note: 'İngiltere' }, { name: 'NBA League Pass', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }],
+          FR: [{ name: 'beIN Sports 1 FR', type: 'tv', note: 'Fransa' }],
+          US: [{ name: 'ESPN / TNT', type: 'tv', note: 'ABD' }, { name: 'NBA League Pass', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'TSN / Sportsnet', type: 'tv', note: 'Kanada' }, { name: 'Sportsnet+', type: 'digital', note: 'Dijital Platform' }]
+        },
+        'ufc': {
+          TR: [{ name: 'S Sport Plus', type: 'digital', note: 'Ana Kart & Ön Kart' }],
+          GB: [{ name: 'TNT Sports 1', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }],
+          FR: [{ name: 'RMC Sport 2', type: 'tv', note: 'Fransa' }],
+          US: [{ name: 'ESPN', type: 'tv', note: 'Ön Kart' }, { name: 'ESPN+ PPV', type: 'digital', note: 'Ana Kart' }],
+          CA: [{ name: 'Sportsnet 360', type: 'tv', note: 'Kanada' }, { name: 'Sportsnet+', type: 'digital', note: 'Dijital Platform' }]
+        },
+        'f1': {
+          TR: [{ name: 'beIN Sports 4', type: 'tv', note: 'Uydu / Kablo' }, { name: 'TOD', type: 'digital', note: 'Dijital Platform' }, { name: 'F1 TV Pro', type: 'digital', note: 'Resmi Platform' }],
+          GB: [{ name: 'Sky Sports F1', type: 'tv', note: 'İngiltere' }, { name: 'NOW TV', type: 'digital', note: 'Dijital Platform' }],
+          DE: [{ name: 'Sky Sport F1', type: 'tv', note: 'Almanya' }, { name: 'RTL', type: 'tv', note: 'Seçili Yarışlar' }],
+          NL: [{ name: 'Viaplay NL', type: 'digital', note: 'Hollanda' }, { name: 'F1 TV Pro', type: 'digital', note: 'Dijital Platform' }],
+          US: [{ name: 'ESPN / ESPN2', type: 'tv', note: 'ABD' }, { name: 'ESPN+ / F1 TV Pro', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'TSN', type: 'tv', note: 'Kanada' }, { name: 'TSN+', type: 'digital', note: 'Dijital Platform' }]
+        },
+        'tennis': {
+          TR: [{ name: 'S Sport Plus', type: 'digital', note: 'ATP / WTA' }, { name: 'Eurosport 1', type: 'tv', note: 'Grand Slam' }],
+          GB: [{ name: 'Sky Sports Tennis', type: 'tv', note: 'İngiltere' }],
+          DE: [{ name: 'Sky Sport Tennis DE', type: 'tv', note: 'Almanya' }],
+          FR: [{ name: 'Eurosport FR', type: 'tv', note: 'Fransa' }],
+          US: [{ name: 'Tennis Channel', type: 'tv', note: 'ABD' }, { name: 'Tennis Channel Plus', type: 'digital', note: 'Dijital Platform' }],
+          CA: [{ name: 'TSN+', type: 'digital', note: 'Kanada' }]
+        }
+      };
+
+      // ============================================================
+      // 2. DATE HELPERS (10 Days Rolling from Today)
+      // ============================================================
+      const MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      const MONTHS_LONG_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      const DAYS_SHORT_TR = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+      const DAYS_LONG_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+      function buildTenDays() {
+        const base = new Date();
+        base.setHours(0, 0, 0, 0);
+        const list = [];
+        for (let i = 0; i < 10; i++) {
+          const d = new Date(base);
+          d.setDate(base.getDate() + i);
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          const iso = `${yyyy}-${mm}-${dd}`;
+          const espnDate = `${yyyy}${mm}${dd}`;
+          let primaryLabel;
+          let secondaryLabel;
+          if (i === 0) {
+            primaryLabel = 'Bugün';
+            secondaryLabel = `${d.getDate()} ${MONTHS_TR[d.getMonth()]}`;
+          } else if (i === 1) {
+            primaryLabel = 'Yarın';
+            secondaryLabel = `${d.getDate()} ${MONTHS_TR[d.getMonth()]}`;
+          } else {
+            primaryLabel = `${d.getDate()} ${MONTHS_TR[d.getMonth()]}`;
+            secondaryLabel = DAYS_SHORT_TR[d.getDay()];
+          }
+          const fullLabel = `${d.getDate()} ${MONTHS_LONG_TR[d.getMonth()]} ${yyyy}, ${DAYS_LONG_TR[d.getDay()]}`;
+          list.push({ offset: i, iso, espnDate, primaryLabel, secondaryLabel, fullLabel });
+        }
+        return list;
+      }
+
+      const TEN_DAYS = buildTenDays();
+
+      // ============================================================
+      // 3. BUILT-IN 10-DAY MULTI-SPORT BROADCAST GUIDE (Fallback + Niche Sports)
+      //    Covers all 13 sports & all filter combinations cleanly.
+      // ============================================================
+      function buildGuideEvents() {
+        const raw = [
+          // --- FUTBOL (Önemli & Önemsiz) ---
+          { day: 0, sport: 'futbol', importance: 'important', time: '19:00', league: 'Trendyol Süper Lig', title: 'Galatasaray — Trabzonspor', broadcasts: LEAGUE_BROADCASTS['tur.1'] },
+          { day: 0, sport: 'futbol', importance: 'important', time: '19:30', league: 'Premier League', title: 'Arsenal — Liverpool', broadcasts: LEAGUE_BROADCASTS['eng.1'] },
+          { day: 0, sport: 'futbol', importance: 'important', time: '22:00', league: 'La Liga', title: 'Real Madrid — Atlético Madrid', broadcasts: LEAGUE_BROADCASTS['esp.1'] },
+          { day: 0, sport: 'futbol', importance: 'unimportant', time: '14:30', league: 'TFF 2. Lig Kırmızı Grup', title: 'Bursaspor — Menemen FK', broadcasts: { TR: [{ name: 'HT Spor', type: 'tv', note: 'Şifresiz TV' }, { name: 'TFF YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 0, sport: 'futbol', importance: 'unimportant', time: '17:00', league: 'İskoçya Championship', title: 'Partick Thistle — Raith Rovers', broadcasts: { GB: [{ name: 'BBC Alba', type: 'tv', note: 'İskoçya' }, { name: 'BBC iPlayer', type: 'digital', note: 'Dijital Platform' }] } },
+          { day: 1, sport: 'futbol', importance: 'important', time: '20:00', league: 'Trendyol Süper Lig', title: 'Fenerbahçe — Beşiktaş', broadcasts: LEAGUE_BROADCASTS['tur.1'] },
+          { day: 1, sport: 'futbol', importance: 'important', time: '22:45', league: 'Serie A', title: 'Inter — Milan', broadcasts: LEAGUE_BROADCASTS['ita.1'] },
+          { day: 1, sport: 'futbol', importance: 'unimportant', time: '16:00', league: 'Belçika Pro League', title: 'Club Brugge — Genk', broadcasts: { BE: [{ name: 'DAZN Belgium', type: 'digital', note: 'Belçika' }], TR: [{ name: 'TV8,5', type: 'tv', note: 'Şifresiz TV' }, { name: 'Exxen', type: 'digital', note: 'Dijital Platform' }] } },
+          { day: 2, sport: 'futbol', importance: 'important', time: '23:00', league: 'UEFA Şampiyonlar Ligi', title: 'Bayern Münih — Barcelona', broadcasts: LEAGUE_BROADCASTS['uefa.champions'] },
+          { day: 2, sport: 'futbol', importance: 'unimportant', time: '15:00', league: 'Ziraat Türkiye Kupası 4. Tur', title: 'Sakaryaspor — Boluspor', broadcasts: { TR: [{ name: 'A Spor', type: 'tv', note: 'Şifresiz TV' }, { name: 'A Spor Web', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 3, sport: 'futbol', importance: 'important', time: '23:00', league: 'UEFA Şampiyonlar Ligi', title: 'Manchester City — Paris Saint-Germain', broadcasts: LEAGUE_BROADCASTS['uefa.champions'] },
+          { day: 4, sport: 'futbol', importance: 'important', time: '20:45', league: 'UEFA Avrupa Ligi', title: 'Fenerbahçe — Roma', broadcasts: { TR: [{ name: 'TRT 1', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii Spor', type: 'digital', note: 'Dijital Platform' }], IT: [{ name: 'Sky Sport Uno', type: 'tv', note: 'İtalya' }], GB: [{ name: 'TNT Sports 2', type: 'tv', note: 'İngiltere' }], US: [{ name: 'Paramount+', type: 'digital', note: 'ABD' }], CA: [{ name: 'DAZN Canada', type: 'digital', note: 'Kanada' }] } },
+          { day: 5, sport: 'futbol', importance: 'important', time: '22:30', league: 'Bundesliga', title: 'Borussia Dortmund — RB Leipzig', broadcasts: LEAGUE_BROADCASTS['ger.1'] },
+          { day: 6, sport: 'futbol', importance: 'important', time: '20:30', league: 'Premier League', title: 'Chelsea — Manchester United', broadcasts: LEAGUE_BROADCASTS['eng.1'] },
+          { day: 7, sport: 'futbol', importance: 'important', time: '19:00', league: 'Trendyol Süper Lig', title: 'Trabzonspor — Başakşehir', broadcasts: LEAGUE_BROADCASTS['tur.1'] },
+
+          // --- MMA (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'mma', importance: 'important', hasTurkishAthlete: false, time: '06:00', league: 'UFC Fight Night (Ana Kart)', title: 'Alex Pereira — Magomed Ankalaev', broadcasts: LEAGUE_BROADCASTS['ufc'] },
+          { day: 0, sport: 'mma', importance: 'important', hasTurkishAthlete: true, turkishNote: 'İbo Aslan (Türkiye)', time: '04:30', league: 'UFC Fight Night (Ön Kart)', title: 'İbo Aslan — Ion Cutelaba', broadcasts: LEAGUE_BROADCASTS['ufc'] },
+          { day: 0, sport: 'mma', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Alptekin Özkılıç (Türkiye)', time: '20:00', league: 'Oktagon MMA', title: 'Alptekin Özkılıç — David Dvořák', broadcasts: { DE: [{ name: 'RTL+', type: 'digital', note: 'Almanya' }], GB: [{ name: 'DAZN UK', type: 'digital', note: 'İngiltere' }], TR: [{ name: 'Oktagon.TV', type: 'digital', note: 'Global Dijital' }] } },
+          { day: 0, sport: 'mma', importance: 'unimportant', hasTurkishAthlete: false, time: '21:30', league: 'Cage Warriors', title: 'Liam Gittins — Reece McEwan', broadcasts: { GB: [{ name: 'UFC Fight Pass', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'UFC Fight Pass', type: 'digital', note: 'Dijital Platform' }], CA: [{ name: 'UFC Fight Pass', type: 'digital', note: 'Dijital Platform' }] } },
+          { day: 2, sport: 'mma', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Gökhan Saki (Türkiye Kökenli)', time: '22:00', league: 'PFL Europe', title: 'Gökhan Saki — Jakob Nedoh', broadcasts: { TR: [{ name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }], GB: [{ name: 'DAZN UK', type: 'digital', note: 'Dijital Platform' }], DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'ESPN+', type: 'digital', note: 'ABD' }] } },
+          { day: 5, sport: 'mma', importance: 'important', hasTurkishAthlete: false, time: '05:00', league: 'UFC PPV', title: 'Islam Makhachev — Arman Tsarukyan', broadcasts: LEAGUE_BROADCASTS['ufc'] },
+          { day: 6, sport: 'mma', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Kaan Ofli (Türkiye Kökenli)', time: '02:00', league: 'UFC Fight Night Prelims', title: 'Kaan Ofli — Mairon Santos', broadcasts: LEAGUE_BROADCASTS['ufc'] },
+
+          // --- BOKS (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'boks', importance: 'important', hasTurkishAthlete: false, time: '23:30', league: 'WBC & WBA Ağır Sıklet', title: 'Oleksandr Usyk — Daniel Dubois', broadcasts: { TR: [{ name: 'DAZN Global', type: 'digital', note: 'PPV Dijital' }], GB: [{ name: 'TNT Sports Box Office', type: 'tv', note: 'İngiltere PPV' }, { name: 'DAZN UK', type: 'digital', note: 'Dijital Platform' }], DE: [{ name: 'DAZN Germany', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'DAZN USA', type: 'digital', note: 'ABD' }], CA: [{ name: 'DAZN Canada', type: 'digital', note: 'Kanada' }] } },
+          { day: 0, sport: 'boks', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Busenaz Sürmeneli (Türkiye)', time: '18:30', league: 'Avrupa Boks Şampiyonası', title: 'Busenaz Sürmeneli — Anna Lysenko', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Ücretsiz Dijital' }], PL: [{ name: 'TVP Sport', type: 'tv', note: 'Polonya' }], GB: [{ name: 'Eurovision Sport', type: 'digital', note: 'Avrupa Dijital' }] } },
+          { day: 0, sport: 'boks', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Avni Yıldırım (Türkiye)', time: '21:00', league: 'Alman Profesyonel Boks Gecesi', title: 'Avni Yıldırım — Patrick Rokohl', broadcasts: { DE: [{ name: 'MDR Fernsehen', type: 'tv', note: 'Almanya TV' }, { name: 'Bild+', type: 'digital', note: 'Dijital Platform' }], TR: [{ name: 'TV8,5', type: 'tv', note: 'Şifresiz TV' }] } },
+          { day: 0, sport: 'boks', importance: 'unimportant', hasTurkishAthlete: false, time: '22:00', league: 'Matchroom NextGen', title: 'Pat McCormack — Robbie Davies Jr', broadcasts: { GB: [{ name: 'DAZN UK', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'DAZN USA', type: 'digital', note: 'Dijital Platform' }] } },
+          { day: 3, sport: 'boks', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Buse Naz Çakıroğlu (Türkiye)', time: '19:00', league: 'Dünya Boks Kupası', title: 'Buse Naz Çakıroğlu — Wassila Lkhadiri', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Dijital Platform' }], FR: [{ name: 'L\'Équipe Live', type: 'digital', note: 'Fransa' }] } },
+
+          // --- SNOOKER (Önemli & Önemsiz) ---
+          { day: 0, sport: 'snooker', importance: 'important', time: '16:00', league: 'Scottish Open (Çeyrek Final)', title: 'Ronnie O\'Sullivan — Judd Trump', broadcasts: { TR: [{ name: 'Eurosport 1', type: 'tv', note: 'Uydu / Kablo' }, { name: 'BluTV / Max', type: 'digital', note: 'Eurosport Yayını' }], GB: [{ name: 'Eurosport 1 UK', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }], DE: [{ name: 'Eurosport 1 DE', type: 'tv', note: 'Almanya' }], US: [{ name: 'Matchroom Live', type: 'digital', note: 'ABD Dijital' }], CA: [{ name: 'DAZN Canada', type: 'digital', note: 'Kanada' }] } },
+          { day: 0, sport: 'snooker', importance: 'unimportant', time: '13:00', league: 'WST Q Tour Eleme', title: 'Liam Highfield — Rory McLeod', broadcasts: { GB: [{ name: 'WPBSA YouTube', type: 'digital', note: 'Ücretsiz Dijital' }], TR: [{ name: 'WPBSA YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 1, sport: 'snooker', importance: 'important', time: '21:00', league: 'Scottish Open (Yarı Final)', title: 'Mark Selby — Kyren Wilson', broadcasts: { TR: [{ name: 'Eurosport 1', type: 'tv', note: 'Uydu / Kablo' }, { name: 'BluTV / Max', type: 'digital', note: 'Dijital Platform' }], GB: [{ name: 'Eurosport 1 UK', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }], PL: [{ name: 'Eurosport 1 PL', type: 'tv', note: 'Polonya' }] } },
+          { day: 4, sport: 'snooker', importance: 'important', time: '16:00', league: 'Masters Hazırlık Turnuvası', title: 'Neil Robertson — John Higgins', broadcasts: { TR: [{ name: 'Eurosport 2', type: 'tv', note: 'Uydu / Kablo' }], GB: [{ name: 'BBC Two', type: 'tv', note: 'İngiltere' }, { name: 'BBC iPlayer', type: 'digital', note: 'Dijital Platform' }] } },
+
+          // --- MOTOR SPORLARI (F1, MotoGP, Diğerleri) ---
+          { day: 0, sport: 'motor', motorSub: 'f1', importance: 'important', time: '16:00', league: 'Formula 1 Grand Prix', title: 'F1 Büyük Yarış (58 Tur)', broadcasts: LEAGUE_BROADCASTS['f1'] },
+          { day: 0, sport: 'motor', motorSub: 'motogp', importance: 'important', time: '15:00', league: 'MotoGP Dünya Şampiyonası', title: 'MotoGP Ana Yarış', broadcasts: { TR: [{ name: 'S Sport 2', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }], IT: [{ name: 'Sky Sport MotoGP', type: 'tv', note: 'İtalya' }], ES: [{ name: 'DAZN España', type: 'digital', note: 'İspanya' }], GB: [{ name: 'TNT Sports 2', type: 'tv', note: 'İngiltere' }], US: [{ name: 'truTV', type: 'tv', note: 'ABD' }, { name: 'Max', type: 'digital', note: 'Dijital Platform' }], CA: [{ name: 'REV TV', type: 'tv', note: 'Kanada' }] } },
+          { day: 0, sport: 'motor', motorSub: 'diger', importance: 'important', time: '14:00', league: 'WorldSBK (Toprak Razgatlıoğlu)', title: 'Superbike 2. Yarış — Toprak Razgatlıoğlu', broadcasts: { TR: [{ name: 'Red Bull TV', type: 'digital', note: 'Ücretsiz Dijital' }, { name: 'Eurosport 2', type: 'tv', note: 'Uydu / Kablo' }], GB: [{ name: 'Eurosport 2 UK', type: 'tv', note: 'İngiltere' }, { name: 'Discovery+', type: 'digital', note: 'Dijital Platform' }], IT: [{ name: 'Sky Sport MotoGP', type: 'tv', note: 'İtalya' }], DE: [{ name: 'ServusTV On', type: 'digital', note: 'Almanya/Avusturya' }] } },
+          { day: 0, sport: 'motor', motorSub: 'diger', importance: 'important', time: '18:00', league: 'WRC Dünya Ralli Şampiyonası', title: 'Power Stage Canlı Etabı', broadcasts: { TR: [{ name: 'Red Bull TV', type: 'digital', note: 'Özet & Seçili Etap' }, { name: 'Rally.TV', type: 'digital', note: 'Resmi Platform' }], FR: [{ name: 'Canal+ Sport 360', type: 'tv', note: 'Fransa' }], GB: [{ name: 'TNT Sports 3', type: 'tv', note: 'İngiltere' }] } },
+          { day: 5, sport: 'motor', motorSub: 'f1', importance: 'important', time: '17:00', league: 'Formula 1 Sıralama Turları', title: 'F1 Q1 / Q2 / Q3 Sıralama', broadcasts: LEAGUE_BROADCASTS['f1'] },
+          { day: 6, sport: 'motor', motorSub: 'motogp', importance: 'important', time: '16:00', league: 'MotoGP Sprint', title: 'MotoGP Cumartesi Sprint Yarışı', broadcasts: { TR: [{ name: 'S Sport 2', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }], ES: [{ name: 'DAZN España', type: 'digital', note: 'İspanya' }], GB: [{ name: 'TNT Sports 2', type: 'tv', note: 'İngiltere' }] } },
+
+          // --- BASKETBOL (Önemli & Önemsiz) ---
+          { day: 0, sport: 'basketbol', importance: 'important', time: '20:45', league: 'Turkish Airlines EuroLeague', title: 'Fenerbahçe Beko — Real Madrid', broadcasts: { TR: [{ name: 'S Sport', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }], ES: [{ name: 'Movistar Deportes', type: 'tv', note: 'İspanya' }], DE: [{ name: 'MagentaSport', type: 'digital', note: 'Almanya' }], US: [{ name: 'ESPN3', type: 'digital', note: 'ABD Dijital' }] } },
+          { day: 0, sport: 'basketbol', importance: 'important', time: '03:30', league: 'NBA', title: 'Houston Rockets (Alperen Şengün) — Los Angeles Lakers', broadcasts: LEAGUE_BROADCASTS['nba'] },
+          { day: 0, sport: 'basketbol', importance: 'unimportant', time: '15:30', league: 'TBL (Türkiye Basketbol Ligi)', title: 'Gaziantep Basketbol — Çağdaş Bodrum', broadcasts: { TR: [{ name: 'TBF TV YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 1, sport: 'basketbol', importance: 'important', time: '20:30', league: 'Turkish Airlines EuroLeague', title: 'Anadolu Efes — Panathinaikos', broadcasts: { TR: [{ name: 'S Sport', type: 'tv', note: 'Uydu / Kablo' }, { name: 'S Sport Plus', type: 'digital', note: 'Dijital Platform' }], FR: [{ name: 'Skweek', type: 'digital', note: 'Fransa' }], US: [{ name: 'ESPN3', type: 'digital', note: 'ABD' }] } },
+          { day: 2, sport: 'basketbol', importance: 'important', time: '04:00', league: 'NBA', title: 'Boston Celtics — Denver Nuggets', broadcasts: LEAGUE_BROADCASTS['nba'] },
+
+          // --- VOLEYBOL ---
+          { day: 0, sport: 'voleybol', importance: 'important', time: '17:00', league: 'Vodafone Sultanlar Ligi', title: 'VakıfBank — Eczacıbaşı Dynavit', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Ücretsiz Dijital' }], IT: [{ name: 'VBTV', type: 'digital', note: 'Dijital Platform' }], PL: [{ name: 'Polsat Sport', type: 'tv', note: 'Polonya' }] } },
+          { day: 1, sport: 'voleybol', importance: 'important', time: '19:00', league: 'CEV Şampiyonlar Ligi (Kadınlar)', title: 'Fenerbahçe Medicana — Imoco Conegliano', broadcasts: { TR: [{ name: 'Tivibu Spor 1', type: 'tv', note: 'Uydu / IPTV' }, { name: 'EuroVolley.TV', type: 'digital', note: 'Dijital Platform' }], IT: [{ name: 'DAZN Italia', type: 'digital', note: 'İtalya' }, { name: 'Sky Sport Arena', type: 'tv', note: 'İtalya' }], PL: [{ name: 'Polsat Sport 2', type: 'tv', note: 'Polonya' }] } },
+          { day: 3, sport: 'voleybol', importance: 'important', time: '18:00', league: 'SMS Grup Efeler Ligi', title: 'Ziraat Bankkart — Halkbank', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'TVF Voleybol TV', type: 'digital', note: 'YouTube' }] } },
+
+          // --- TENİS (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'tenis', importance: 'important', hasTurkishAthlete: false, time: '17:30', league: 'ATP Tour 500', title: 'Carlos Alcaraz — Jannik Sinner', broadcasts: LEAGUE_BROADCASTS['tennis'] },
+          { day: 0, sport: 'tenis', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Zeynep Sönmez (Türkiye)', time: '15:00', league: 'WTA 250 Ana Tablo', title: 'Zeynep Sönmez — Katie Boulter', broadcasts: { TR: [{ name: 'beIN Sports Haber', type: 'tv', note: 'Şifresiz TV' }, { name: 'WTA TV', type: 'digital', note: 'Dijital Platform' }], GB: [{ name: 'Sky Sports Tennis', type: 'tv', note: 'İngiltere' }], US: [{ name: 'Tennis Channel', type: 'tv', note: 'ABD' }], CA: [{ name: 'TSN+', type: 'digital', note: 'Kanada' }] } },
+          { day: 0, sport: 'tenis', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Altuğ Çelikbilek (Türkiye)', time: '12:30', league: 'ATP Challenger 75', title: 'Altuğ Çelikbilek — Matteo Gigante', broadcasts: { TR: [{ name: 'ATP Challenger TV', type: 'digital', note: 'Ücretsiz Dijital' }], IT: [{ name: 'SuperTennis', type: 'tv', note: 'İtalya TV' }] } },
+          { day: 0, sport: 'tenis', importance: 'unimportant', hasTurkishAthlete: false, time: '13:15', league: 'ITF M25', title: 'Lucas Poullain — Daniel Rincon', broadcasts: { ES: [{ name: 'ITF Live Stream', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 2, sport: 'tenis', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Zeynep Sönmez (Türkiye)', time: '16:30', league: 'WTA 250 Çeyrek Final', title: 'Zeynep Sönmez — Donna Vekić', broadcasts: LEAGUE_BROADCASTS['tennis'] },
+
+          // --- MİNDER GÜREŞİ (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'minder_guresi', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Taha Akgül (Türkiye)', time: '18:00', league: 'UWW Dünya Sıralama Serisi (125 kg)', title: 'Taha Akgül — Geno Petriashvili', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'UWW+', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'FloWrestling', type: 'digital', note: 'ABD Dijital' }], CA: [{ name: 'FloWrestling', type: 'digital', note: 'Kanada Dijital' }], DE: [{ name: 'UWW+', type: 'digital', note: 'Avrupa Dijital' }] } },
+          { day: 0, sport: 'minder_guresi', importance: 'important', hasTurkishAthlete: false, time: '19:15', league: 'UWW Dünya Sıralama Serisi (86 kg)', title: 'Hassan Yazdani — Aaron Brooks', broadcasts: { US: [{ name: 'FloWrestling', type: 'digital', note: 'ABD Dijital' }], TR: [{ name: 'UWW+', type: 'digital', note: 'Dijital Platform' }] } },
+          { day: 0, sport: 'minder_guresi', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Buse Tosun Çavuşoğlu (Türkiye)', time: '14:00', league: 'Uluslararası Yaşar Doğu Turnuvası', title: 'Buse Tosun Çavuşoğlu — Koumba Larroque', broadcasts: { TR: [{ name: 'TGF TV YouTube', type: 'digital', note: 'Ücretsiz Dijital' }, { name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }], FR: [{ name: 'UWW+', type: 'digital', note: 'Fransa Dijital' }] } },
+          { day: 1, sport: 'minder_guresi', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Rıza Kayaalp (Türkiye)', time: '18:30', league: 'UWW Grekoromen 130 kg', title: 'Rıza Kayaalp — Sabah Shariati', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'FloWrestling', type: 'digital', note: 'ABD' }] } },
+
+          // --- YAĞLI GÜREŞ (Önemli & Önemsiz) ---
+          { day: 0, sport: 'yagli_gures', importance: 'important', time: '15:30', league: 'CW Enerji Yağlı Güreş Ligi (Başpehlivanlık)', title: 'Yusuf Can Zeybek — İsmail Balaban (Final)', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Ücretsiz Dijital' }, { name: 'Kemer TV YouTube', type: 'digital', note: 'Dijital Yayın' }] } },
+          { day: 0, sport: 'yagli_gures', importance: 'unimportant', time: '12:00', league: 'Mahalli Yağlı Pehlivan Güreşleri', title: 'Büyük Orta & Başaltı Çeyrek Finalleri', broadcasts: { TR: [{ name: 'Akdeniz Spor TV', type: 'tv', note: 'Yerel Uydu TV' }, { name: 'Yağlı Güreş YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 6, sport: 'yagli_gures', importance: 'important', time: '14:30', league: 'CW Enerji Yağlı Güreş Ligi (Etap Finali)', title: 'Orhan Okulu — Ali Gürbüz', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Dijital Platform' }] } },
+
+          // --- ATLETİZM (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'atletizm', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Ersu Şaşma (Türkiye)', time: '20:00', league: 'World Athletics Indoor Tour Gold', title: 'Erkekler Sırıkla Atlama — Ersu Şaşma & Mondo Duplantis', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'Eurosport 2', type: 'tv', note: 'Uydu / Kablo' }], GB: [{ name: 'BBC Two', type: 'tv', note: 'İngiltere' }, { name: 'BBC iPlayer', type: 'digital', note: 'Dijital Platform' }], DE: [{ name: 'ARD Sportschau', type: 'digital', note: 'Almanya' }], US: [{ name: 'Peacock', type: 'digital', note: 'ABD Dijital' }], CA: [{ name: 'CBC Gem', type: 'digital', note: 'Kanada Dijital' }] } },
+          { day: 0, sport: 'atletizm', importance: 'important', hasTurkishAthlete: false, time: '21:15', league: 'World Athletics Indoor Tour Gold', title: 'Erkekler 60m Final — Noah Lyles', broadcasts: { TR: [{ name: 'Eurosport 2', type: 'tv', note: 'Uydu / Kablo' }], US: [{ name: 'NBC', type: 'tv', note: 'ABD TV' }, { name: 'Peacock', type: 'digital', note: 'Dijital Platform' }], GB: [{ name: 'BBC iPlayer', type: 'digital', note: 'İngiltere' }] } },
+          { day: 0, sport: 'atletizm', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Tuğba Danışmaz (Türkiye)', time: '16:15', league: 'Balkan Salon Atletizm Kupası', title: 'Kadınlar Üç Adım Atlama — Tuğba Danışmaz', broadcasts: { TR: [{ name: 'TAF TV YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 3, sport: 'atletizm', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Yasemin Can (Türkiye)', time: '19:30', league: 'Avrupa Kros Şampiyonası', title: 'Kadınlar Büyükler — Yasemin Can', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }], GB: [{ name: 'BBC iPlayer', type: 'digital', note: 'İngiltere' }], FR: [{ name: 'France.tv', type: 'digital', note: 'Fransa' }] } },
+
+          // --- HALTER (Önemli, Önemsiz + Türk Sporcular) ---
+          { day: 0, sport: 'halter', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Muhammed Furkan Özbek (Türkiye)', time: '17:00', league: 'IWF Dünya Halter Şampiyonası (73 kg A Grubu)', title: 'Muhammed Furkan Özbek — Rizki Juniansyah', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Dijital Platform' }], GB: [{ name: 'Weightlifting House TV', type: 'digital', note: 'İngiltere Dijital' }], US: [{ name: 'Weightlifting House TV', type: 'digital', note: 'ABD Dijital' }], DE: [{ name: 'Eurosport Player', type: 'digital', note: 'Almanya' }] } },
+          { day: 0, sport: 'halter', importance: 'important', hasTurkishAthlete: false, time: '20:30', league: 'IWF Dünya Halter Şampiyonası (89 kg A Grubu)', title: 'Karlos Nasar — Antonino Pizzolato', broadcasts: { IT: [{ name: 'Rai Sport', type: 'tv', note: 'İtalya TV' }], US: [{ name: 'Weightlifting House TV', type: 'digital', note: 'ABD' }], TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }] } },
+          { day: 0, sport: 'halter', importance: 'unimportant', hasTurkishAthlete: true, turkishNote: 'Cansu Bektaş (Türkiye)', time: '13:30', league: 'IWF B Grubu & Gençler Seçmesi', title: 'Cansu Bektaş (45 kg)', broadcasts: { TR: [{ name: 'THF YouTube', type: 'digital', note: 'Ücretsiz Dijital' }] } },
+          { day: 4, sport: 'halter', importance: 'important', hasTurkishAthlete: true, turkishNote: 'Yusuf Fehmi Genç (Türkiye)', time: '18:00', league: 'IWF Dünya Kupası (67 kg)', title: 'Yusuf Fehmi Genç — Final Grubu', broadcasts: { TR: [{ name: 'TRT Spor Yıldız', type: 'tv', note: 'Şifresiz TV' }, { name: 'tabii', type: 'digital', note: 'Dijital Platform' }], US: [{ name: 'Weightlifting House TV', type: 'digital', note: 'ABD' }] } },
+
+          // --- SEMİH SAYGINER (Doğrudan Listeleme) ---
+          { day: 0, sport: 'semih_sayginer', importance: 'important', hasTurkishAthlete: true, time: '13:30', league: 'PBA Tour (3 Bant Bilardo — Çeyrek Final)', title: 'Semih Saygıner — Cho Jae-ho', broadcasts: { TR: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Ücretsiz Canlı Yayın' }, { name: 'TRT Spor Yıldız', type: 'tv', note: 'Özel Yayın / Bant' }], NL: [{ name: 'Kozoom / PBA YouTube', type: 'digital', note: 'Hollanda Dijital' }], BE: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Belçika Dijital' }], US: [{ name: 'PBA TV YouTube', type: 'digital', note: 'ABD Dijital' }], CA: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Kanada Dijital' }] } },
+          { day: 1, sport: 'semih_sayginer', importance: 'important', hasTurkishAthlete: true, time: '15:00', league: 'PBA Tour (3 Bant Bilardo — Yarı Final)', title: 'Semih Saygıner — Frédéric Caudron', broadcasts: { TR: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Ücretsiz Canlı Yayın' }, { name: 'Billiards TV', type: 'digital', note: 'Dijital Platform' }], BE: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Belçika Dijital' }], NL: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Hollanda Dijital' }], US: [{ name: 'Billiards TV', type: 'digital', note: 'ABD Dijital' }] } },
+          { day: 4, sport: 'semih_sayginer', importance: 'important', hasTurkishAthlete: true, time: '14:00', league: 'PBA Team League (Welcome Savings Bank)', title: 'Semih Saygıner — David Zapata', broadcasts: { TR: [{ name: 'PBA TV YouTube', type: 'digital', note: 'Ücretsiz Canlı Yayın' }], ES: [{ name: 'PBA TV YouTube', type: 'digital', note: 'İspanya Dijital' }], US: [{ name: 'PBA TV YouTube', type: 'digital', note: 'ABD Dijital' }] } }
+        ];
+
+        return raw.map((ev, idx) => ({
+          id: `guide-${idx}`,
+          dateIso: TEN_DAYS[ev.day].iso,
+          dayOffset: ev.day,
+          source: 'guide',
+          ...ev
+        }));
+      }
+
+      // ============================================================
+      // 4. APPLICATION STATE
+      // ============================================================
+      const state = {
+        selectedDayOffset: 0,
+        selectedSport: 'futbol',
+        showUnimportant: false,
+        onlyTurkish: false,
+        motorSub: 'f1',
+        selectedEventId: null,
+        selectedCountryCode: null,
+        guideEvents: buildGuideEvents(),
+        liveEventsByDate: {},
+        liveStatus: 'idle',
+        liveCount: 0,
+        lastSyncNote: 'Ücretsiz açık kaynaklar kontrol ediliyor...'
+      };
+
+      // ============================================================
+      // 5. LIVE FREE DATA FETCHER (Cloudflare Pages Function -> ESPN & Jolpica F1)
+      //    Zero Gemini usage, zero API keys, zero cost.
+      // ============================================================
+      function formatTrTime(isoDateStr) {
+        try {
+          const d = new Date(isoDateStr);
+          if (isNaN(d.getTime())) return 'TBA';
+          return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+        } catch {
+          return 'TBA';
+        }
+      }
+
+      async function fetchWithTimeout(url, timeoutMs = 4500) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function mapEspnBroadcasts(espnEvent, fallbackMap) {
+        const result = {};
+        if (fallbackMap) {
+          for (const [cc, list] of Object.entries(fallbackMap)) {
+            result[cc] = list.map(item => ({ ...item }));
+          }
+        }
+        try {
+          const comp = espnEvent.competitions && espnEvent.competitions[0];
+          const bList = (comp && comp.broadcasts) || [];
+          const usExtra = [];
+          bList.forEach(b => {
+            (b.names || []).forEach(n => {
+              const isDigital = /ESPN\+|Peacock|Paramount\+|Apple TV|Prime|DAZN|Max|Stream/i.test(n);
+              usExtra.push({ name: n, type: isDigital ? 'digital' : 'tv', note: 'ESPN Canlı Yayın Bilgisi' });
+            });
+          });
+          if (usExtra.length > 0) {
+            result.US = usExtra;
+          }
+        } catch {
+          // ignore
+        }
+        return result;
+      }
+
+      async function fetchLiveForDate(dayObj) {
+        state.liveStatus = 'loading';
+        updateSyncUI();
+
+        // 0) Try auto-updated ./data.json generated twice daily by GitHub Actions (multi-source)
+        if (!state._loadedDataJson) {
+          state._loadedDataJson = true;
+          try {
+            if (window.location.protocol.startsWith('http')) {
+              const dj = await fetchWithTimeout('./data.json', 3500);
+              if (dj && Array.isArray(dj.events) && dj.events.length > 0) {
+                dj.events.forEach(ev => {
+                  if (!state.liveEventsByDate[ev.dateIso]) state.liveEventsByDate[ev.dateIso] = [];
+                  state.liveEventsByDate[ev.dateIso].push(ev);
+                });
+                state.liveStatus = 'live';
+                state.liveCount = dj.events.length;
+                const srcInfo = (dj.sourcesUsed && dj.sourcesUsed.length) ? dj.sourcesUsed.join(' + ') : 'Çoklu Ücretsiz Kaynak';
+                state.lastSyncNote = `Otomatik güncel veri (${srcInfo}) • Son güncelleme: ${(dj.updatedAt || '').slice(0, 16).replace('T', ' ')}`;
+                updateSyncUI();
+                renderAll();
+                if (state.liveEventsByDate[dayObj.iso] && state.liveEventsByDate[dayObj.iso].length > 0) return;
+              }
+            }
+          } catch {
+            // Fall through to Cloudflare Pages Function or direct API
+          }
+        }
+
+        // 1) Try Cloudflare Pages Function first (works automatically when deployed on Cloudflare Pages)
+        try {
+          if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost')) {
+            const cfData = await fetchWithTimeout(`/api/schedule?date=${dayObj.iso}`, 3500);
+            if (cfData && Array.isArray(cfData.events) && cfData.events.length > 0) {
+              state.liveEventsByDate[dayObj.iso] = cfData.events;
+              state.liveStatus = 'live';
+              state.liveCount = cfData.events.length;
+              state.lastSyncNote = `Cloudflare Pages Function üzerinden ${cfData.events.length} canlı müsabaka alındı`;
+              updateSyncUI();
+              renderAll();
+              return;
+            }
+          }
+        } catch {
+          // Fall through to direct public keyless APIs
+        }
+
+        // 2) Direct keyless public CORS endpoints (ESPN Scoreboard API + Jolpica F1)
+        const espnFeeds = [
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'Trendyol Süper Lig', importance: 'important', bKey: 'tur.1' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'Premier League', importance: 'important', bKey: 'eng.1' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'La Liga', importance: 'important', bKey: 'esp.1' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'Serie A', importance: 'important', bKey: 'ita.1' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'Bundesliga', importance: 'important', bKey: 'ger.1' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${dayObj.espnDate}`, sport: 'futbol', league: 'UEFA Şampiyonlar Ligi', importance: 'important', bKey: 'uefa.champions' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${dayObj.espnDate}`, sport: 'basketbol', league: 'NBA', importance: 'important', bKey: 'nba' },
+          { url: `https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard?dates=${dayObj.espnDate}`, sport: 'mma', league: 'UFC', importance: 'important', bKey: 'ufc' }
+        ];
+
+        const settled = await Promise.allSettled(espnFeeds.map(async feed => {
+          const data = await fetchWithTimeout(feed.url, 4000);
+          const events = (data && data.events) || [];
+          return events.map(ev => ({
+            id: `live-${feed.bKey}-${ev.id}`,
+            dateIso: dayObj.iso,
+            dayOffset: dayObj.offset,
+            sport: feed.sport,
+            importance: feed.importance,
+            hasTurkishAthlete: /turk|sengun|aslan|calhanoglu|guler|yildiz|kokcu|sonmez/i.test(ev.name || ''),
+            time: formatTrTime(ev.date),
+            league: feed.league,
+            title: ev.name || ev.shortName || 'Müsabaka',
+            source: 'live',
+            broadcasts: mapEspnBroadcasts(ev, LEAGUE_BROADCASTS[feed.bKey])
+          }));
+        }));
+
+        const collected = [];
+        settled.forEach(r => {
+          if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+            collected.push(...r.value);
+          }
+        });
+
+        if (collected.length > 0) {
+          state.liveEventsByDate[dayObj.iso] = collected;
+          state.liveStatus = 'live';
+          state.liveCount = collected.length;
+          state.lastSyncNote = `ESPN ücretsiz API'den ${collected.length} canlı müsabaka çekildi`;
+        } else {
+          state.liveStatus = 'fallback';
+          state.lastSyncNote = 'Yerleşik 10 günlük yayın rehberi aktif (Cloudflare Pages kurulumuyla canlı API otomatik bağlanır)';
+        }
+        updateSyncUI();
+        renderAll();
+      }
+
+      function updateSyncUI() {
+        const el = document.getElementById('syncStatusText');
+        const icon = document.getElementById('refreshIcon');
+        const infoDetail = document.getElementById('infoSourceDetail');
+        if (state.liveStatus === 'loading') {
+          el.textContent = 'Ücretsiz kaynaklar taranıyor...';
+          el.className = 'text-[11px] font-medium text-amber-400';
+          icon.classList.add('animate-spin');
+        } else if (state.liveStatus === 'live') {
+          el.textContent = `Canlı API aktif (${state.liveCount} canlı kayıt)`;
+          el.className = 'text-[11px] font-medium text-emerald-400';
+          icon.classList.remove('animate-spin');
+        } else {
+          el.textContent = 'Yayın rehberi aktif • 0 TL';
+          el.className = 'text-[11px] font-medium text-sky-400';
+          icon.classList.remove('animate-spin');
+        }
+        if (infoDetail) infoDetail.textContent = state.lastSyncNote;
+      }
+
+      // ============================================================
+      // 6. FILTER ENGINE (Strictly Enforcing All User Rules)
+      // ============================================================
+      function getAllEventsForDate(iso) {
+        const live = state.liveEventsByDate[iso] || [];
+        const guide = state.guideEvents.filter(e => e.dateIso === iso);
+        // Merge live events first, avoiding exact duplicate titles
+        const seen = new Set(live.map(e => `${e.sport}|${e.title.toLowerCase()}`));
+        const merged = [...live];
+        guide.forEach(g => {
+          const key = `${g.sport}|${g.title.toLowerCase()}`;
+          if (!seen.has(key)) merged.push(g);
+        });
+        return merged;
+      }
+
+      function getFilteredEvents() {
+        const dayObj = TEN_DAYS[state.selectedDayOffset];
+        const allForDay = getAllEventsForDate(dayObj.iso);
+        const sportCfg = SPORTS.find(s => s.id === state.selectedSport);
+        let list = allForDay.filter(e => e.sport === state.selectedSport);
+
+        // Rule A: Semih Saygıner -> direct listing
+        if (sportCfg.directAthlete) {
+          return list.sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        // Rule B: Motor Sporları -> F1 / MotoGP / Diğerleri
+        if (sportCfg.hasMotorSub) {
+          list = list.filter(e => e.motorSub === state.motorSub);
+          return list.sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        // Rule C: "Türk" button active (MMA, Boks, Tenis, Minder Güreşi, Atletizm, Halter)
+        // Overrides important/unimportant and shows ONLY Turkish / Turkish-origin athletes!
+        if (sportCfg.hasTurkish && state.onlyTurkish) {
+          list = list.filter(e => Boolean(e.hasTurkishAthlete));
+          return list.sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        // Rule D: "Önemsiz" button (Important ALWAYS visible; unimportant only when toggled ON)
+        if (sportCfg.hasUnimportant && !state.showUnimportant) {
+          list = list.filter(e => e.importance === 'important');
+        }
+
+        return list.sort((a, b) => a.time.localeCompare(b.time));
+      }
+
+      function getValidCountryCodes(broadcasts) {
+        if (!broadcasts) return [];
+        return Object.keys(broadcasts)
+          .filter(code => COUNTRIES[code] && Array.isArray(broadcasts[code]) && broadcasts[code].length > 0)
+          .sort((a, b) => COUNTRIES[a].order - COUNTRIES[b].order);
+      }
+
+      // ============================================================
+      // 7. RENDER FUNCTIONS
+      // ============================================================
+      function renderDateStrip() {
+        const container = document.getElementById('dateStrip');
+        const fullEl = document.getElementById('selectedDateFull');
+        const activeDay = TEN_DAYS[state.selectedDayOffset];
+        fullEl.textContent = activeDay.fullLabel;
+
+        container.innerHTML = TEN_DAYS.map(day => {
+          const isActive = day.offset === state.selectedDayOffset;
+          const cls = isActive
+            ? 'border-emerald-400 bg-emerald-500 text-surface-950 shadow-md shadow-emerald-900/40'
+            : 'border-slate-800 bg-surface-850 text-slate-300 hover:border-slate-700 hover:text-white';
+          const subCls = isActive ? 'text-surface-950/80 font-bold' : 'text-slate-400';
+          return `
+            <button type="button" data-day="${day.offset}" class="date-btn flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition active:scale-95 ${cls}">
+              <span class="text-xs font-extrabold leading-tight">${day.primaryLabel}</span>
+              <span class="mt-0.5 text-[10px] ${subCls}">${day.secondaryLabel}</span>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.date-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextOffset = Number(btn.getAttribute('data-day'));
+            if (nextOffset !== state.selectedDayOffset) {
+              state.selectedDayOffset = nextOffset;
+              renderAll();
+              if (!state.liveEventsByDate[TEN_DAYS[nextOffset].iso]) {
+                fetchLiveForDate(TEN_DAYS[nextOffset]);
+              }
+            }
+          });
+        });
+      }
+
+      function renderSportGrid() {
+        const container = document.getElementById('sportGrid');
+        const dayIso = TEN_DAYS[state.selectedDayOffset].iso;
+        const dayEvents = getAllEventsForDate(dayIso);
+
+        container.innerHTML = SPORTS.map(sp => {
+          const isActive = sp.id === state.selectedSport;
+          const count = dayEvents.filter(e => e.sport === sp.id).length;
+          const cls = isActive
+            ? 'border-emerald-400/90 bg-emerald-500/15 text-emerald-300 shadow-sm'
+            : 'border-slate-800 bg-surface-850 text-slate-300 hover:border-slate-700 hover:text-white';
+          const badgeCls = isActive ? 'bg-emerald-500 text-surface-950' : 'bg-surface-800 text-slate-400';
+          return `
+            <button type="button" data-sport="${sp.id}" class="sport-btn flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition active:scale-95 ${cls}">
+              <span>${sp.icon}</span>
+              <span class="whitespace-nowrap">${sp.name}</span>
+              <span class="ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${badgeCls}">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.sport-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextSport = btn.getAttribute('data-sport');
+            if (nextSport !== state.selectedSport) {
+              state.selectedSport = nextSport;
+              state.showUnimportant = false;
+              state.onlyTurkish = false;
+              renderAll();
+            }
+          });
+        });
+      }
+
+      function renderFilterBar() {
+        const bar = document.getElementById('filterBar');
+        const sportCfg = SPORTS.find(s => s.id === state.selectedSport);
+
+        // Case 1: Semih Saygıner -> direct listing banner
+        if (sportCfg.directAthlete) {
+          bar.classList.remove('hidden');
+          bar.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs text-slate-300">
+                <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">🎯</span>
+                <span><strong>Semih Saygıner</strong> müsabakaları doğrudan listeleniyor.</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        // Case 2: Motor Sporları -> F1 / MotoGP / Diğerleri
+        if (sportCfg.hasMotorSub) {
+          bar.classList.remove('hidden');
+          bar.innerHTML = `
+            <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Motor Sporları Alt Kategorisi</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${MOTOR_SUBS.map(sub => {
+                const active = state.motorSub === sub.id;
+                const cls = active
+                  ? 'border-emerald-400 bg-emerald-500 text-surface-950 font-extrabold shadow-sm'
+                  : 'border-slate-700/80 bg-surface-900 text-slate-300 font-semibold hover:border-slate-600';
+                return `<button type="button" data-motorsub="${sub.id}" class="motor-sub-btn rounded-xl border py-2 text-xs transition active:scale-95 ${cls}">${sub.label}</button>`;
+              }).join('')}
+            </div>
+          `;
+          bar.querySelectorAll('.motor-sub-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.motorSub = btn.getAttribute('data-motorsub');
+              renderAll();
+            });
+          });
+          return;
+        }
+
+        // Case 3: No toggles (e.g., Voleybol)
+        if (!sportCfg.hasUnimportant && !sportCfg.hasTurkish) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+
+        // Case 4: Unimportant toggle and/or Turkish button
+        bar.classList.remove('hidden');
+        const unimportantDisabled = sportCfg.hasTurkish && state.onlyTurkish;
+
+        let html = '<div class="flex flex-wrap items-center gap-2">';
+
+        if (sportCfg.hasUnimportant) {
+          const active = state.showUnimportant && !unimportantDisabled;
+          const btnCls = unimportantDisabled
+            ? 'border-slate-800 bg-surface-900/50 text-slate-500 cursor-not-allowed opacity-60'
+            : active
+              ? 'border-amber-400/80 bg-amber-500/20 text-amber-200'
+              : 'border-slate-700/80 bg-surface-900 text-slate-300 hover:border-slate-600';
+          const dotCls = active ? 'translate-x-4 bg-amber-400' : 'translate-x-0.5 bg-slate-500';
+          const trackCls = active ? 'bg-amber-500/30 border-amber-400/50' : 'bg-surface-800 border-slate-700';
+
+          html += `
+            <button id="toggleUnimportantBtn" type="button" ${unimportantDisabled ? 'disabled' : ''} class="flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-95 ${btnCls}">
+              <span class="relative inline-flex h-4 w-8 items-center rounded-full border transition ${trackCls}">
+                <span class="inline-block h-3 w-3 rounded-full transition-transform ${dotCls}"></span>
+              </span>
+              <span>${sportCfg.unimportantLabel}</span>
+            </button>
+          `;
+        }
+
+        if (sportCfg.hasTurkish) {
+          const active = state.onlyTurkish;
+          const btnCls = active
+            ? 'border-red-400 bg-red-600 text-white shadow-md shadow-red-950/50'
+            : 'border-slate-700/80 bg-surface-900 text-slate-200 hover:border-red-500/50';
+          html += `
+            <button id="toggleTurkishBtn" type="button" class="flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition active:scale-95 ${btnCls}">
+              <span>🇹🇷</span>
+              <span>Türk</span>
+              ${active ? '<span class="ml-0.5 rounded bg-white/20 px-1 py-0.5 text-[10px]">AÇIK</span>' : ''}
+            </button>
+          `;
+        }
+
+        html += '</div>';
+
+        if (sportCfg.hasTurkish && state.onlyTurkish) {
+          html += `<p class="mt-2 text-[11px] font-medium text-red-300">Türk filtresi açık: Önemli/önemsiz ayrımı olmadan yalnızca Türk veya Türkiye kökenli sporcuların müsabakaları gösteriliyor.</p>`;
+        } else if (sportCfg.hasUnimportant) {
+          html += `<p class="mt-2 text-[11px] text-slate-400">${state.showUnimportant ? 'Önemli ve önemsiz tüm müsabakalar birlikte gösteriliyor.' : 'Şu an yalnızca önemli lig ve organizasyonlar gösteriliyor.'}</p>`;
+        }
+
+        bar.innerHTML = html;
+
+        const unBtn = document.getElementById('toggleUnimportantBtn');
+        if (unBtn && !unimportantDisabled) {
+          unBtn.addEventListener('click', () => {
+            state.showUnimportant = !state.showUnimportant;
+            renderAll();
+          });
+        }
+        const trBtn = document.getElementById('toggleTurkishBtn');
+        if (trBtn) {
+          trBtn.addEventListener('click', () => {
+            state.onlyTurkish = !state.onlyTurkish;
+            renderAll();
+          });
+        }
+      }
+
+      function renderMatchList() {
+        const listEl = document.getElementById('matchList');
+        const headingEl = document.getElementById('listHeading');
+        const subEl = document.getElementById('listSubheading');
+        const totalPill = document.getElementById('matchTotalPill');
+
+        const sportCfg = SPORTS.find(s => s.id === state.selectedSport);
+        const dayObj = TEN_DAYS[state.selectedDayOffset];
+        const events = getFilteredEvents();
+
+        let titleText = `${sportCfg.icon} ${sportCfg.name}`;
+        if (sportCfg.hasMotorSub) {
+          const subObj = MOTOR_SUBS.find(m => m.id === state.motorSub);
+          titleText += ` — ${subObj.label}`;
+        }
+        headingEl.textContent = titleText;
+        subEl.textContent = `${dayObj.primaryLabel === 'Bugün' || dayObj.primaryLabel === 'Yarın' ? dayObj.primaryLabel + ' • ' : ''}${dayObj.fullLabel}`;
+        totalPill.textContent = `${events.length} müsabaka`;
+
+        if (events.length === 0) {
+          // Check which other days in the 10-day window have events for this sport
+          const upcomingDays = TEN_DAYS.filter(d => {
+            if (d.offset === state.selectedDayOffset) return false;
+            const dayEvs = getAllEventsForDate(d.iso).filter(e => {
+              if (e.sport !== state.selectedSport) return false;
+              if (sportCfg.hasMotorSub && e.motorSub !== state.motorSub) return false;
+              if (sportCfg.hasTurkish && state.onlyTurkish && !e.hasTurkishAthlete) return false;
+              return true;
+            });
+            return dayEvs.length > 0;
+          });
+
+          const quickJumps = upcomingDays.length > 0
+            ? `<div class="mt-3 flex flex-wrap justify-center gap-1.5">
+                 ${upcomingDays.slice(0, 4).map(d => `
+                   <button type="button" data-jump-day="${d.offset}" class="jump-day-btn rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20">
+                     ${d.primaryLabel} (${d.secondaryLabel}) →
+                   </button>
+                 `).join('')}
+               </div>`
+            : '';
+
+          listEl.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-slate-800 bg-surface-850/40 px-5 py-9 text-center">
+              <div class="text-2xl">${sportCfg.icon}</div>
+              <p class="mt-2 text-sm font-bold text-slate-200">Bu tarih ve filtrede müsabaka bulunamadı</p>
+              <p class="mt-1 text-xs text-slate-400">Farklı bir gün seçebilir veya mevcut filtreleri değiştirebilirsiniz.</p>
+              ${quickJumps}
+            </div>
+          `;
+
+          listEl.querySelectorAll('.jump-day-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.selectedDayOffset = Number(btn.getAttribute('data-jump-day'));
+              renderAll();
+            });
+          });
+          return;
+        }
+
+        listEl.innerHTML = events.map(ev => {
+          const validCountries = getValidCountryCodes(ev.broadcasts);
+          const flagsPreview = validCountries.slice(0, 5).map(c => COUNTRIES[c].flag).join(' ');
+          const extraCount = validCountries.length > 5 ? ` +${validCountries.length - 5}` : '';
+
+          const badges = [];
+          if (ev.source === 'live') {
+            badges.push('<span class="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">CANLI API</span>');
+          }
+          if (ev.importance === 'unimportant') {
+            badges.push('<span class="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">Önemsiz</span>');
+          }
+          if (ev.hasTurkishAthlete) {
+            badges.push(`<span class="rounded-md bg-red-500/20 px-1.5 py-0.5 text-[10px] font-bold text-red-300">🇹🇷 ${ev.turkishNote || 'Türk Sporcu'}</span>`);
+          }
+
+          return `
+            <button type="button" data-event-id="${ev.id}" class="match-card group w-full rounded-2xl border border-slate-800 bg-surface-850/90 p-3.5 text-left transition hover:border-emerald-500/50 hover:bg-surface-800 active:scale-[0.99]">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="rounded-md bg-surface-900 px-2 py-0.5 text-[11px] font-extrabold text-emerald-400">${ev.time}</span>
+                    <span class="truncate text-[11px] font-semibold text-slate-400">${ev.league}</span>
+                  </div>
+                  <h3 class="mt-1.5 text-sm font-bold text-white group-hover:text-emerald-200">${ev.title}</h3>
+                  ${badges.length > 0 ? `<div class="mt-1.5 flex flex-wrap gap-1">${badges.join('')}</div>` : ''}
+                </div>
+                <div class="flex shrink-0 flex-col items-end justify-between self-stretch">
+                  <span class="flex h-7 w-7 items-center justify-center rounded-full bg-surface-900 text-slate-400 transition group-hover:bg-emerald-500/20 group-hover:text-emerald-300">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between border-t border-slate-800/80 pt-2 text-[11px]">
+                <span class="text-slate-300">${flagsPreview}<span class="text-slate-400">${extraCount}</span></span>
+                <span class="font-semibold text-emerald-400">${validCountries.length} ülkede yayın →</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.match-card').forEach(card => {
+          card.addEventListener('click', () => {
+            openBroadcastModal(card.getAttribute('data-event-id'));
+          });
+        });
+      }
+
+      // ============================================================
+      // 8. BROADCAST MODAL (Country -> Channels with TV / Digital Tag)
+      // ============================================================
+      function openBroadcastModal(eventId) {
+        const dayObj = TEN_DAYS[state.selectedDayOffset];
+        const allForDay = getAllEventsForDate(dayObj.iso);
+        const ev = allForDay.find(e => e.id === eventId);
+        if (!ev) return;
+
+        const validCountries = getValidCountryCodes(ev.broadcasts);
+        state.selectedEventId = eventId;
+        state.selectedCountryCode = validCountries[0] || null;
+
+        document.getElementById('modalLeagueLine').innerHTML = `
+          <span>${ev.league}</span>
+          ${ev.hasTurkishAthlete ? '<span class="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] text-red-300">🇹🇷 Türk Sporcu</span>' : ''}
+        `;
+        document.getElementById('modalMatchTitle').textContent = ev.title;
+        document.getElementById('modalMatchMeta').textContent = `${dayObj.fullLabel} • Saat ${ev.time} (TSİ)`;
+        document.getElementById('modalCountryCount').textContent = `${validCountries.length} ülke`;
+
+        renderBroadcastCountriesAndChannels(ev, validCountries);
+
+        const modal = document.getElementById('broadcastModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function renderBroadcastCountriesAndChannels(ev, validCountries) {
+        const btnWrap = document.getElementById('countryButtons');
+        const panelHeader = document.getElementById('channelPanelHeader');
+        const channelList = document.getElementById('channelList');
+
+        if (validCountries.length === 0) {
+          btnWrap.innerHTML = '<p class="text-xs text-slate-400">Bu müsabaka için Türkiye, Avrupa, ABD veya Kanada yayın bilgisi henüz bulunamadı.</p>';
+          panelHeader.innerHTML = '';
+          channelList.innerHTML = '';
+          return;
+        }
+
+        btnWrap.innerHTML = validCountries.map(code => {
+          const c = COUNTRIES[code];
+          const isSelected = code === state.selectedCountryCode;
+          const count = ev.broadcasts[code].length;
+          const cls = isSelected
+            ? 'border-emerald-400 bg-emerald-500 text-surface-950 font-extrabold shadow-md shadow-emerald-900/40'
+            : 'border-slate-700 bg-surface-850 text-slate-200 font-semibold hover:border-slate-500';
+          return `
+            <button type="button" data-country="${code}" class="country-btn flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition active:scale-95 ${cls}">
+              <span>${c.flag}</span>
+              <span>${c.name}</span>
+              <span class="rounded-full px-1.5 py-0.5 text-[10px] ${isSelected ? 'bg-surface-950/20 text-surface-950' : 'bg-surface-900 text-slate-400'}">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        btnWrap.querySelectorAll('.country-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedCountryCode = btn.getAttribute('data-country');
+            renderBroadcastCountriesAndChannels(ev, validCountries);
+          });
+        });
+
+        const selectedC = COUNTRIES[state.selectedCountryCode];
+        const channels = ev.broadcasts[state.selectedCountryCode] || [];
+
+        panelHeader.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-lg">${selectedC.flag}</span>
+            <div>
+              <h4 class="text-sm font-extrabold text-white">${selectedC.name} Yayıncıları</h4>
+              <p class="text-[11px] text-slate-400">Kanal türü (TV / Dijital Platform) aşağıda belirtilmiştir</p>
+            </div>
+          </div>
+        `;
+
+        channelList.innerHTML = channels.map(ch => {
+          const isTv = ch.type === 'tv';
+          const badge = isTv
+            ? '<span class="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-300">📺 TV Kanalı</span>'
+            : '<span class="inline-flex items-center gap-1 rounded-lg border border-violet-400/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-300">📱 Dijital Platform</span>';
+          return `
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-surface-900/90 px-3.5 py-3">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-white">${ch.name}</p>
+                ${ch.note ? `<p class="mt-0.5 text-[11px] text-slate-400">${ch.note}</p>` : ''}
+              </div>
+              <div class="shrink-0">${badge}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function closeBroadcastModal() {
+        const modal = document.getElementById('broadcastModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        state.selectedEventId = null;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+      }
+
+      function renderAll() {
+        renderDateStrip();
+        renderSportGrid();
+        renderFilterBar();
+        renderMatchList();
+      }
+
+      // ============================================================
+      // 9. EVENT LISTENERS & INIT
+      // ============================================================
+      document.getElementById('closeModalBtn').addEventListener('click', closeBroadcastModal);
+      document.getElementById('broadcastModal').addEventListener('click', e => {
+        if (e.target.id === 'broadcastModal') closeBroadcastModal();
+      });
+
+      document.getElementById('infoBtn').addEventListener('click', () => {
+        const m = document.getElementById('infoModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('closeInfoBtn').addEventListener('click', () => {
+        const m = document.getElementById('infoModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('infoModal').addEventListener('click', e => {
+        if (e.target.id === 'infoModal') {
+          e.target.classList.add('hidden');
+          e.target.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', async () => {
+        const dayObj = TEN_DAYS[state.selectedDayOffset];
+        delete state.liveEventsByDate[dayObj.iso];
+        await fetchLiveForDate(dayObj);
+        showToast('Yayın listesi güncellendi');
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeBroadcastModal();
+          const im = document.getElementById('infoModal');
+          im.classList.add('hidden');
+          im.classList.remove('flex');
+        }
+      });
+
+      // Initial render + live fetch for Today
+      renderAll();
+      fetchLiveForDate(TEN_DAYS[0]);
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
